@@ -1,0 +1,246 @@
+<h1>our Address is:</h1>
+<h3><span>Kisabei AGC</span>
+    <span>P.O Box 222</span>
+    <span>Kisabei</span>
+    <span>Along Sotik Ndanai Road</span>
+</h3>
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Upload + Login System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .container {
+            width: 80%;
+            margin: 0 auto;
+            max-width: 1200px;
+        }
+        header {
+            background-color: #007bff;
+            padding: 20px;
+            color: #fff;
+            text-align: center;
+        }
+        h1 {
+            margin: 0;
+        }
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #333;
+            padding: 10px 20px;
+            color: white;
+        }
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+        }
+        .card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+        }
+        .card h2 {
+            margin-top: 0;
+        }
+        .btn {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        input[type="text"], input[type="password"], input[type="file"], input[type="email"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .gallery-item {
+            background-color: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .gallery-item img, .gallery-item video {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        .gallery-item .item-info {
+            padding: 10px;
+        }
+        .gallery-item .item-info h4 {
+            margin: 0;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #333;
+            color: white;
+            margin-top: 40px;
+        }
+        .hidden { display: none; }
+
+        /* Responsive design */
+        @media screen and (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .container {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Welcome to My Media Board</h1>
+        <p>Upload, manage, and share your media</p>
+    </header>
+
+    <!-- Navigation -->
+    <div class="navbar">
+        <a href="#" id="homeLink">Home</a>
+        <a href="#" id="galleryLink">Gallery</a>
+        <a href="#" id="profileLink" class="hidden">Profile</a>
+        <a href="#" id="loginLink">Login / Signup</a>
+        <a href="#" id="logoutLink" class="hidden">Logout</a>
+    </div>
+
+    <!-- Main container -->
+    <div class="container">
+        <!-- Login / Signup Form -->
+        <div id="loginSignupForm" class="card hidden">
+            <h2 id="formTitle">Login</h2>
+            <form id="loginForm">
+                <input type="email" id="loginEmail" placeholder="Email" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <div id="errorMessage" style="color: red; font-size: 14px;"></div>
+            <p>Don't have an account? <a href="#" id="switchToSignup">Sign up</a></p>
+        </div>
+
+        <div id="signupForm" class="card hidden">
+            <h2>Create an Account</h2>
+            <form id="signupForm">
+                <input type="email" id="signupEmail" placeholder="Email" required>
+                <input type="password" id="signupPassword" placeholder="Password" required>
+                <button type="submit" class="btn">Sign Up</button>
+            </form>
+            <div id="signupErrorMessage" style="color: red; font-size: 14px;"></div>
+            <p>Already have an account? <a href="#" id="switchToLogin">Login</a></p>
+        </div>
+
+        <!-- Upload Media Form -->
+        <div id="uploadForm" class="card hidden">
+            <h2>Upload Your Media</h2>
+            <input type="file" id="mediaFileInput" accept="image/*,video/*">
+            <button id="uploadBtn" class="btn">Upload Media</button>
+        </div>
+
+        <!-- Gallery Section -->
+        <div id="gallerySection" class="card hidden">
+            <h2>Your Media Gallery</h2>
+            <div id="mediaGallery" class="gallery"></div>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2025 My Media Board. All rights reserved.</p>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let mediaItems = [];
+
+        const loginSignupForm = document.getElementById('loginSignupForm');
+        const signupForm = document.getElementById('signupForm');
+        const uploadForm = document.getElementById('uploadForm');
+        const gallerySection = document.getElementById('gallerySection');
+        const mediaGallery = document.getElementById('mediaGallery');
+        const loginLink = document.getElementById('loginLink');
+        const logoutLink = document.getElementById('logoutLink');
+        const profileLink = document.getElementById('profileLink');
+        const switchToSignup = document.getElementById('switchToSignup');
+        const switchToLogin = document.getElementById('switchToLogin');
+        const errorMessage = document.getElementById('errorMessage');
+        const signupErrorMessage = document.getElementById('signupErrorMessage');
+        const homeLink = document.getElementById('homeLink');
+        const galleryLink = document.getElementById('galleryLink');
+
+        // Simple in-memory user and media storage (would be replaced with real server-side DB in production)
+        const users = JSON.parse(localStorage.getItem('users') || '{}');
+        const mediaStorage = JSON.parse(localStorage.getItem('mediaStorage') || '[]');
+
+        // Initial render of UI based on login state
+        function renderUI() {
+            if (currentUser) {
+                loginSignupForm.classList.add('hidden');
+                uploadForm.classList.remove('hidden');
+                gallerySection.classList.remove('hidden');
+                loginLink.classList.add('hidden');
+                logoutLink.classList.remove('hidden');
+                profileLink.classList.remove('hidden');
+                homeLink.classList.add('hidden');
+                renderGallery();
+            } else {
+                loginSignupForm.classList.remove('hidden');
+                uploadForm.classList.add('hidden');
+                gallerySection.classList.add('hidden');
+                loginLink.classList.remove('hidden');
+                logoutLink.classList.add('hidden');
+                profileLink.classList.add('hidden');
+                homeLink.classList.remove('hidden');
+            }
+        }
+
+        function renderGallery() {
+            mediaGallery.innerHTML = '';
+            mediaStorage.forEach(media => {
+                if (media.user === currentUser) {
+                    const item = document.createElement('div');
+                    item.classList.add('gallery-item');
+                    const mediaElement = media.type.startsWith('image/') ?
+                        `<img src="${media.url}" alt="media">` :
+                        `<video controls><source src="${media.url}" type="${media.type}"></video>`;
+                    item.innerHTML = `
+                        ${mediaElement}
+                        <div class="item-info">
+                            <h4>${media.title}</h4>
+                            <p>Uploaded on: ${new Date(media.date).toLocaleString()}</p>
+                        </div>
+                    `;
+                    mediaGallery

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Media Upload + Login Demo</title>
+  <style>
+    :root{
+      --accent:#0066ff;
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --muted:#666;
+      --danger:#c0392b;
+    }
+    body{
+      font-family: Inter, Arial, sans-serif;
+      background:var(--bg);
+      margin:0;
+      padding:24px;
+      color:#111;
+    }
+    .container{
+      max-width:1000px;
+      margin:0 auto;
+    }
+    header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    h1{ margin:0; font-size:20px;}
+    .btn{
+      background:var(--accent);
+      color:#fff;
+      border:none;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .btn.ghost{ background:transparent; color:var(--accent); border:1px solid rgba(0,102,255,.12); }
+    .card{
+      background:var(--card);
+      padding:16px;
+      border-radius:12px;
+      box-shadow:0 6px 18px rgba(12,20,40,.06);
+      margin-bottom:18px;
+    }
+    .row{ display:flex; gap:12px; }
+    .column{ flex:1; }
+    .muted{ color:var(--muted); font-size:13px; }
+    .login-area{ max-width:380px; margin-left:auto; }
+    input[type="text"], input[type="password"], input[type="file"]{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #e5e7eb;
+      box-sizing:border-box;
+      font-size:14px;
+    }
+    label{ font-size:13px; display:block; margin-bottom:6px; }
+    .uploader{
+      border:2px dashed #e6e9f0;
+      padding:16px;
+      text-align:center;
+      border-radius:10px;
+      cursor:pointer;
+      transition:background .12s, border-color .12s;
+    }
+    .uploader.hover{ background:#f0f6ff; border-color:var(--accent); }
+    .gallery{
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(160px,1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .item{
+      background:#fafbff;
+      padding:8px;
+      border-radius:8px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .thumb{ width:100%; height:120px; object-fit:cover; border-radius:6px; background:#ddd; }
+    .meta{ font-size:13px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+    .small{ font-size:12px; color:var(--muted); }
+    .topbar{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .logout{ background:#fff; color:var(--danger); border:1px solid rgba(192,57,43,.08); }
+    .hidden{ display:none; }
+    footer{ text-align:center; color:var(--muted); margin-top:24px; font-size:13px; }
+    @media (max-width:700px){
+      .row{ flex-direction:column; }
+      .login-area{ margin-left:0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>My Media Board</h1>
+        <div class="muted">Upload images and videos, demo login (client-only).</div>
+      </div>
+      <div class="topbar">
+        <div id="welcome" class="muted">Not logged in</div>
+        <button id="openLoginBtn" class="btn">Login / Signup</button>
+        <button id="logoutBtn" class="btn logout hidden">Logout</button>
+      </div>
+    </header>
+
+    <!-- LOGIN / SIGNUP CARD (modal-like simple inline) -->
+    <div id="loginCard" class="card hidden login-area">
+      <h3 id="authTitle">Login</h3>
+      <div style="margin-bottom:8px;" class="muted">This demo stores credentials in your browser (localStorage). Not for real accounts.</div>
+
+      <label for="email">Email</label>
+      <input id="email" type="text" placeholder="you@example.com" />
+      <label for="password" style="margin-top:8px;">Password</label>
+      <input id="password" type="password" placeholder="Choose a password" />
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button id="authBtn" class="btn">Login</button>
+        <button id="toggleAuth" class="btn ghost">Switch to Signup</button>
+      </div>
+      <div id="authMsg" class="muted small" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Upload area: only visible when logged in -->
+    <div id="uploadSection" class="card hidden">
+      <h3>Upload Media</h3>
+      <div class="muted">Images and videos accepted. Files are stored in your browser (size limit per-browser).</div>
+      <div id="dropzone" class="uploader" style="margin-top:12px;">
+        <div>Drag & drop files here or click to choose</div>
+        <input id="fileInput" type="file" accept="image/*,video/*" multiple style="display:none;" />
+        <div class="small muted" style="margin-top:8px;">Max ~5-10 MB per file recommended for localStorage.</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Title (optional)</label>
+        <input id="mediaTitle" type="text" placeholder="A short title for this upload (applies to next uploads)" />
+      </div>
+
+      <div id="gallery" class="gallery"></div>
+    </div>
+
+    <footer>Demo — not secure for production. Media stored in browser localStorage.</footer>
+  </div>
+
+  <script>
+    /* Simple client-only login + localStorage media gallery
+       Not secure. For demo only. */
+    (function(){
+      // Elements
+      const openLoginBtn = document.getElementById('openLoginBtn');
+      const loginCard = document.getElementById('loginCard');
+      const authBtn = document.getElementById('authBtn');
+      const toggleAuth = document.getElementById('toggleAuth');
+      const authTitle = document.getElementById('authTitle');
+      const authMsg = document.getElementById('authMsg');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      const welcome = document.getElementById('welcome');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      const uploadSection = document.getElementById('uploadSection');
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('fileInput');
+      const mediaTitle = document.getElementById('mediaTitle');
+      const gallery = document.getElementById('gallery');
+
+      let mode = 'login'; // or 'signup'
+
+      // Simple helpers
+      function show(el){ el.classList.remove('hidden'); }
+      function hide(el){ el.classList.add('hidden'); }
+
+      // Very simple "hash" (do NOT use for production). We'll use btoa for demo.
+      function simpleHash(str){
+        try { return btoa(unescape(encodeURIComponent(str))).substr(0,32); }
+        catch(e){ return String(str); }
+      }
+
+      // Storage keys
+      const USER_KEY = 'demo_users_v1'; // stores dict email => {pwdHash}
+      const MEDIA_KEY = 'demo_media_v1'; // stores array of {id,author,title,type,data,filename,time}
+
+      function loadUsers(){
+        try { return JSON.parse(localStorage.getItem(USER_KEY) || '{}'); } catch(e){ return {}; }
+      }
+      function saveUsers(u){ localStorage.setItem(USER_KEY, JSON.stringify(u)); }
+
+      function loadMedia(){
+        try { return JSON.parse(localStorage.getItem(MEDIA_KEY) || '[]'); } catch(e){ return []; }
+      }
+      function saveMedia(m){ localStorage.setItem(MEDIA_KEY, JSON.stringify(m)); }
+
+      function currentUser(){
+        return localStorage.getItem('demo_current_user') || null;
+      }
+      function setCurrentUser(email){
+        if(email) localStorage.setItem('demo_current_user', email);
+        else localStorage.removeItem('demo_current_user');
+        updateUI();
+      }
+
+      function updateUI(){
+        const u = currentUser();
+        if(u){
+          welcome.textContent = 'Logged in as ' + u;
+          hide(openLoginBtn);
+          show(logoutBtn);
+          show(uploadSection);
+          hide(loginCard);
+        } else {
+          welcome.textContent = 'Not logged in';
+          show(openLoginBtn);
+          hide(logoutBtn);
+          hide(uploadSection);
+        }
+        renderGallery();
+      }
+
+      // Render gallery items (if logged in show only user's items, else show none)
+      function renderGallery(){
+        const u = currentUser();
+        const items = loadMedia();
+        gallery.innerHTML = '';
+        if(!u) return;
+        const my = items.filter(it => it.author === u).reverse(); // newest first
+        if(my.length === 0){
+          gallery.innerHTML = '<div class="muted">No uploads yet. Use the uploader above.</div>';
+          return;
+        }
+        for(const it of my){
+          const div = document.createElement('div');
+          div.className = 'item card';
+          // media element
+          if(it.type.startsWith('image/')){
+            const img = document.createElement('img');
+            img.src = it.data;
+            img.className = 'thumb';
+            img.alt = it.title || it.filename || 'image';
+            div.appendChild(img);
+          } else if(it.type.startsWith('video/')){
+            const vid = document.createElement('video');
+            vid.controls = true;
+            vid.className = 'thumb';
+            vid.src = it.data;
+            vid.preload = 'metadata';
+            div.appendChild(vid);
+          } else {
+            const fallback = document.createElement('div');
+            fallback.textContent = 'Unsupported preview';
+            div.appendChild(fallback);
+          }
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const left = document.createElement('div');
+          left.innerHTML = '<strong>' + (it.title || it.filename || '') + '</strong><div class="small">' + (new Date(it.time)).toLocaleString() + '</div>';
+          const right = document.createElement('div');
+          const del = document.createElement('button');
+          del.textContent = 'Delete';
+          del.className = 'btn ghost';
+          del.onclick = () => {
+            if(!confirm('Delete this item?')) return;
+            const all = loadMedia().filter(x => x.id !== it.id);
+            saveMedia(all);
+            renderGallery();
+          };
+          right.appendChild(del);
+          meta.appendChild(left);
+          meta.appendChild(right);
+          div.appendChild(meta);
+          gallery.appendChild(div);
+        }
+      }
+
+      // Authentication handlers
+      openLoginBtn.onclick = () => {
+        loginCard.classList.toggle('hidden');
+      };
+      toggleAuth.onclick = () => {
+        mode = (mode === 'login') ? 'signup' : 'login';
+        authTitle.textContent = mode === 'login' ? 'Login' : 'Signup';
+        authBtn.textContent = mode === 'login' ? 'Login' : 'Create account';
+        toggleAuth.textContent = mode === 'login' ? 'Switch to Signup' : 'Switch to Login';
+        authMsg.textContent = '';
+      };
+      authBtn.onclick = () => {
+        const email = (emailInput.value || '').trim().toLowerCase();
+        const pwd = (passwordInput.value || '');
+        if(!email || !pwd){ authMsg.textContent = 'Enter email and password.'; return; }
+        const users = loadUsers();
+        if(mode === 'signup'){
+          if(users[email]){ authMsg.textContent = 'Account exists. Try login.'; return; }
+          users[email] = { pwdHash: simpleHash(pwd) };
+          saveUsers(users);
+          setCurrentUser(email);
+          authMsg.textContent = 'Created account and logged in.';
+          emailInput.value = ''; passwordInput.value = '';
+        } else {
+          if(!users[email] || users[email].pwdHash !== simpleHash(pwd)){
+            authMsg.textContent = 'Invalid email or password.';
+            return;
+          }
+          setCurrentUser(email);
+          authMsg.textContent = 'Logged in.';
+          emailInput.value = ''; passwordInput.value = '';
+        }
+      };
+
+      logoutBtn.onclick = () => {
+        setCurrentUser(null);
+      };
+
+      // File handling & drag/drop
+      function handleFiles(files){
+        const u = currentUser();
+        if(!u){ alert('You must be logged in to upload.'); return; }
+        const title = (mediaTitle.value || '').trim();
+        const arr = Array.from(files);
+        if(arr.length === 0) return;
+        // process one by one
+        let saved = 0;
+        const timestamp = Date.now();
+        const items = loadMedia();
+        function processNext(){
+          if(arr.length === 0){
+            saveMedia(items);
+            renderGallery();
+            return;
+          }
+          const f = arr.shift();
+          // limit file size for localStorage
+          const maxBytes = 6 * 1024 * 1024; // 6 MB recommended
+          if(f.size > 20 * 1024 * 1024){
+            alert('File "'+f.name+'" is too large (>20MB). Skipping.');
+            return processNext();
+          }
+          const reader = new FileReader();
+          reader.onload = function(e){
+            // store as dataURL
+            const data = e.target.result;
+            // create item
+            const it = {
+              id: 'm_' + Math.random().toString(36).slice(2,10) + '_' + Date.now(),
+              author: u,
+              title: title || '',
+              type: f.type || (f.name.match(/\.(mp4|webm|ogg)$/i) ? 'video/*' : 'image/*'),
+              data: data,
+              filename: f.name,
+              time: Date.now()
+            };
+            items.push(it);
+            saved++;
+            // proceed
+            processNext();
+          };
+          reader.onerror = function(){
+            console.error('Failed to read file', f.name);
+            processNext();
+          };
+          // read
+          if(f.type.startsWith('image/') || f.type.startsWith('video/')){
+            reader.readAsDataURL(f);
+          } else {
+            // try anyway as data url
+            reader.readAsDataURL(f);
+          }
+        }
+        processNext();
+      }
+
+      // wire dropzone
+      dropzone.addEventListener('click', ()=> fileInput.click());
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('hover'); });
+      dropzone.addEventListener('dragleave', e => { dropzone.classList.remove('hover'); });
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropzone.classList.remove('hover');
+        if(e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener('change', e => {
+        if(e.target.files) handleFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      // Initialize
+      (function initDemo(){
+        // if a user was already logged in, keep them
+        updateUI();
+        // quick demo user for convenience (comment out if you don't want)
+        // if no users, create demo@demo.com / password: demo123
+        const users = loadUsers();
+        if(Object.keys(users).length === 0){
+          users['demo@demo.com'] = { pwdHash: simpleHash('demo123') };
+          saveUsers(users);
+        }
+      })();
+
+      // Expose for debugging on window (optional)
+      window._demo = {
+        loadMedia, saveMedia, loadUsers, saveUsers, setCurrentUser
+      };
+    })();
+  </script>
+</body>
+</html>
